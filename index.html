@@ -142,10 +142,10 @@
             </div>
             <div
               id="plot"
-              tabindex="0"
               role="group"
-              aria-label="Time between consecutive keys in milliseconds"
+              aria-label="Time between keys. Use left and right arrows to inspect gaps."
             ></div>
+            <div id="detail" hidden></div>
             <div class="row readout">
               <span id="mean">Average &nbsp; –</span
               ><span id="pace">Last gap &nbsp; –</span>
@@ -202,7 +202,7 @@
         the last key, and Escape clears the take.
       </p>
       <p>
-        Each bar measures the pause between two keys. The first take sets a
+        Select a gap or use the arrow keys on the chart to see its times. Each bar measures the pause between two keys. The first take sets a
         reference. After three matching takes, the average becomes your profile.
       </p>
       <p>

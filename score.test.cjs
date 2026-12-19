@@ -4,9 +4,11 @@ const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
 const source = readFileSync(__dirname + "/score.js", "utf8");
-const { intervals, averageProfile, similarity } = runInNewContext(
-  source + "\n({intervals, averageProfile, similarity})"
+const { intervals, averageProfile, compareRhythm } = runInNewContext(
+  source + "\n({intervals, averageProfile, compareRhythm})",
 );
+
+const similarity = (...args) => compareRhythm(...args).score;
 
 test("five timestamps make four gaps", () => {
   assert.deepEqual(intervals([0, 150, 250, 350, 525]), [150, 100, 100, 175]);
@@ -14,7 +16,14 @@ test("five timestamps make four gaps", () => {
 });
 
 test("each position has its own average", () => {
-  assert.deepEqual(averageProfile([[100, 210], [110, 200], [120, 190]]), [110, 200]);
+  assert.deepEqual(
+    averageProfile([
+      [100, 210],
+      [110, 200],
+      [120, 190],
+    ]),
+    [110, 200],
+  );
 });
 
 test("the brief's 200 ms to 300 ms example", () => {
@@ -40,4 +49,16 @@ test("empty or mismatched attempts cannot earn points", () => {
 test("equal timestamps never divide by zero", () => {
   assert.equal(similarity([0, 0], [0, 0], true), 100);
   assert.equal(similarity([200, 200], [0, 0], true), 0);
+});
+
+test("the largest relative miss can differ from the longest pause", () => {
+  assert.equal(compareRhythm([100, 500], [180, 610], false).worst, 0);
+});
+
+test("feedback follows the chosen scoring mode", () => {
+  const expected = [100, 100, 100];
+  const actual = [100, 180, 200];
+  assert.equal(compareRhythm(expected, actual, false).worst, 2);
+  assert.equal(compareRhythm(expected, actual, true).worst, 0);
+  assert.equal(compareRhythm(expected, [], true).worst, -1);
 });

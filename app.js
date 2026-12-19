@@ -72,6 +72,30 @@ function updateStage() {
     profile || takes.length ? "Repeat your phrase" : "Type a phrase";
 }
 
+const plot = $("plot");
+
+function inspectGap(pair) {
+  const previous = plot.querySelector('[tabindex="0"]');
+  if (previous) previous.tabIndex = -1;
+  pair.tabIndex = 0;
+  $("detail").hidden = false;
+  $("detail").textContent = pair.getAttribute("aria-label");
+}
+
+plot.onkeydown = (event) => {
+  const pair = event.target;
+  const next = {
+    ArrowLeft: pair.previousElementSibling,
+    ArrowRight: pair.nextElementSibling,
+    Home: plot.firstElementChild,
+    End: plot.lastElementChild,
+  }[event.key];
+  if (next) {
+    event.preventDefault();
+    next.focus();
+  }
+};
+
 function draw(actual) {
   const expected = profile
     ? profile.gaps
@@ -82,7 +106,7 @@ function draw(actual) {
     100,
     Math.ceil(Math.max(0, ...expected, ...actual) / 100) * 100,
   );
-  const plot = $("plot");
+  $("detail").hidden = true;
   const count = Math.max(expected.length, actual.length);
   $("scale").textContent = count ? max + " ms max" : "milliseconds";
   $("count").textContent =
@@ -97,21 +121,20 @@ function draw(actual) {
   for (let i = 0; i < count; i++) {
     let pair = plot.children[i];
     if (!pair) {
-      pair = document.createElement("div");
+      pair = document.createElement("button");
       pair.className = "pair";
-      pair.setAttribute("role", "img");
+      pair.type = "button";
+      pair.onclick = pair.onfocus = () => inspectGap(pair);
       pair.innerHTML = "<i></i><i></i><span></span>";
       pair.lastChild.textContent = i + 1;
       plot.append(pair);
     }
-    pair.title =
-      "Gap " +
-      (i + 1) +
-      ", expected " +
-      describe(expected[i]) +
-      ", typed " +
-      describe(actual[i]);
-    pair.setAttribute("aria-label", pair.title);
+    pair.tabIndex = i === 0 ? 0 : -1;
+    pair.classList.remove("miss");
+    pair.setAttribute(
+      "aria-label",
+      `Gap ${i + 1} · Expected ${describe(expected[i])} · Typed ${describe(actual[i])}`,
+    );
     [expected[i], actual[i]].forEach((gap, j) => {
       pair.children[j].style.setProperty(
         "--size",
@@ -128,6 +151,7 @@ function draw(actual) {
 function clearTake(keepPlot = false) {
   times.length = 0;
   input.value = "";
+  if (input.type === "text") $("show").click();
   if (!keepPlot) draw([]);
   message("");
   input.focus();
@@ -145,12 +169,13 @@ function handleKey(event) {
     $("entry").requestSubmit();
     return;
   }
+  const allSelected =
+    input.value.length > 0 &&
+    input.selectionStart === 0 &&
+    input.selectionEnd === input.value.length;
   if (
     key === "Escape" ||
-    (key === "Backspace" &&
-      input.selectionEnd === input.value.length &&
-      input.selectionStart === 0 &&
-      input.value.length)
+    (allSelected && (key === "Backspace" || key === "Delete"))
   ) {
     event.preventDefault();
     clearTake();
@@ -159,6 +184,18 @@ function handleKey(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (key !== "Backspace" && (key.length !== 1 || event.isComposing)) return;
   const now = performance.now();
+  if (allSelected) {
+    input.value = "";
+    times.length = 0;
+  } else if (input.selectionStart !== input.value.length) {
+    event.preventDefault();
+    input.setSelectionRange(times.length, times.length);
+    message(
+      "Edit from the end, or select the whole phrase to start over.",
+      true,
+    );
+    return;
+  }
   event.preventDefault();
   if (key === "Backspace") {
     input.value = input.value.slice(0, -1);
@@ -224,23 +261,26 @@ $("entry").addEventListener("submit", async (event) => {
       const normalized =
         document.querySelector("[name=mode]:checked").value === "relative";
       const minimum = 100 - Number($("tolerance").value);
-      const score = similarity(profile.gaps, gaps, normalized);
+      const { score, worst } = compareRhythm(profile.gaps, gaps, normalized);
       const matches = (await digest(phrase, profile.salt)) === profile.digest;
       const passed = matches && score >= minimum;
       recordAttempt(score, passed, normalized);
       clearTake(true);
-      message(
-        (passed ? "Unlocked" : "Denied") +
-          " · " +
-          score +
-          "% rhythm match. " +
-          (!matches
-            ? "The phrase differs."
-            : passed
-              ? ""
-              : "You needed " + minimum + "%."),
-        !passed,
-      );
+      const result = `${passed ? "Unlocked" : "Denied"} · ${score}% rhythm match.`;
+      if (!matches) {
+        message(result + " The phrase differs.", true);
+      } else if (!passed) {
+        const pair = plot.children[worst];
+        pair.classList.add("miss");
+        inspectGap(pair);
+        pair.scrollIntoView({ block: "nearest", inline: "center" });
+        message(
+          `${result} You needed ${minimum}%. Check gap ${worst + 1}.`,
+          true,
+        );
+      } else {
+        message(result);
+      }
     } else if (takes.length && phrase !== firstPhrase) {
       clearTake();
       message(

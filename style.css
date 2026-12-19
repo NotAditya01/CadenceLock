@@ -295,6 +295,8 @@ small,
   text-align: center;
 }
 .pair {
+  padding: 0;
+  cursor: pointer;
   flex: 1;
   min-width: 28px;
   display: flex;
@@ -303,6 +305,26 @@ small,
   gap: 3px;
   position: relative;
   margin: 18px 0 24px;
+}
+
+.pair:focus-visible {
+  outline-color: white;
+}
+.pair:hover,
+.scope:has(#detail:not([hidden])) .pair[tabindex="0"] {
+  background: #ffffff15;
+}
+.pair.miss span {
+  color: #ffad7d;
+  font-weight: bold;
+}
+.pair.miss {
+  box-shadow: 0 3px #ffad7d;
+}
+#detail {
+  font: 13px/1.5 var(--mono);
+  padding-top: 12px;
+  color: var(--mint);
 }
 .pair i {
   width: 38%;

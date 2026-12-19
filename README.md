@@ -22,11 +22,19 @@ The next gap includes time spent correcting the mistake. The field always adds c
 
 ## What score does 300 ms get against 200 ms?
 
-In strict mode, [similarity](score.js) gives that gap **50%**. I'm 100 ms off a 200 ms target, so the score is `1 - 100 / 200 = 0.5`. Each gap bottoms out at zero. I use a 1 ms minimum divisor for timestamps that land on the same clock tick. I average the gap scores and round the percentage to one decimal place. Different gap counts score zero.
+In strict mode, [compareRhythm](score.js) gives that gap **50%**. I'm 100 ms off a 200 ms target, so the score is `1 - 100 / 200 = 0.5`. Each gap bottoms out at zero. I use a 1 ms minimum divisor for timestamps that land on the same clock tick. I average the gap scores and round the percentage to one decimal place. Different gap counts score zero.
 
-At the default 25% tolerance, I need at least 75% overall. At 50% tolerance, a 50% score passes if the phrase is right. The slider changes the cutoff for the next attempt. It leaves the score alone. In the screenshot above, the wrong phrase scored 82.3% and still failed.
+At the default 25% tolerance, I need at least 75% overall. At 50% tolerance, a 50% score passes if the phrase is right. The slider changes the cutoff for the next attempt. It leaves the score alone. In the first screenshot, the wrong phrase scored 82.3% and still failed.
 
 Normalized mode multiplies each typed gap by the saved mean divided by the typed mean before scoring. For example, typing 150 and 300 ms against 100 and 200 ms gives 100% normalized and 50% strict. A single gap has no pattern to compare, so I use strict scoring for it. I also skip scaling if either mean is zero. The chart always shows raw times.
+
+## Which pause should I try again?
+
+When I get the phrase right but miss the cutoff, the chart highlights the gap with the largest relative timing error in the selected mode. In this run I paused for 861 ms between keys four and five. My usual gap was 234 ms.
+
+![Gap four highlighted after a slow attempt](docs/gaps.png)
+
+Click any pair of bars, or Tab to the chart and use the arrow keys. Home and End jump to the first and last gaps. To start fresh, select the entire phrase and type over it. The old timestamps go away with the text.
 
 ## Checks
 
