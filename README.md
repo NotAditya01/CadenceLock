@@ -8,7 +8,7 @@ Try typing the same phrase twice, once normally and once with a long pause in th
 
 Run `python -m http.server 8743 --bind 127.0.0.1` from this folder and open [localhost](http://127.0.0.1:8743/). The page uses plain HTML, CSS and JavaScript. It needs localhost or HTTPS for the browser's Web Crypto API.
 
-Use a physical keyboard and a made-up phrase of 2 to 48 characters. Press Enter after each take. A typo gives you another try at that take. Once the text matches three times, `averageProfile` averages the first gap across the three takes, then the second gap and so on.
+Use a physical keyboard and a made-up phrase of 2 to 48 characters. Press Enter after each take. You can correct a typo with Backspace. Submitting a different phrase resets setup to take one. After three matching takes in a row, `averageProfile` averages the first gap across the three takes, then the second gap and so on.
 
 ![The first of three takes with an empty timing graph](docs/enroll.png)
 
@@ -38,4 +38,4 @@ Click any pair of bars, or Tab to the chart and use the arrow keys. Home and End
 
 ## Checks
 
-Run `node --test score.test.cjs` to check the timing math. Node is only needed for the tests. In the browser, try refreshing after setup, entering a different phrase, changing the tolerance and switching modes. A sixth unlock attempt should replace the oldest one.
+Run `node --test score.test.cjs` to check the timing math. Node is only needed for the tests. Try two matching takes and a different third one. Setup should go back to take one. A two-character profile has just one gap, so only Strict is available. In the browser, try refreshing after setup, entering a different phrase, changing the tolerance and switching modes. A sixth unlock attempt should replace the oldest one.

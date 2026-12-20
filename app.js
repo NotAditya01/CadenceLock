@@ -46,6 +46,13 @@ async function digest(phrase, salt) {
 }
 
 function updateStage() {
+  const singleGap = profile?.gaps.length === 1;
+  const relative = document.querySelector('[value="relative"]');
+  relative.disabled = singleGap;
+  if (singleGap) {
+    document.querySelector('[name=mode]').checked = true;
+    $("explain").textContent = "One gap uses Strict. Normalized needs at least three characters.";
+  }
   $("reset").hidden = !profile && !takes.length;
   $("track").hidden = !!profile;
   $("step").textContent = profile
@@ -61,7 +68,7 @@ function updateStage() {
     : "Teach it your rhythm.";
   $("hint").textContent = profile
     ? "Repeat your phrase at the pace you used before."
-    : "Type the same phrase three times at your usual pace.";
+    : "Type the same phrase three times in a row at your usual pace.";
   $("label").textContent = profile ? "Your phrase" : "Practice phrase";
   $("action").textContent = profile
     ? "Unlock"
@@ -282,9 +289,11 @@ $("entry").addEventListener("submit", async (event) => {
         message(result);
       }
     } else if (takes.length && phrase !== firstPhrase) {
+      firstPhrase = "";
+      takes.length = 0;
       clearTake();
       message(
-        "That phrase differs from your first take. Try this take again.",
+        "The phrases differed. Start again with three matching takes.",
         true,
       );
     } else if (takes.length < 2) {
@@ -351,7 +360,7 @@ document.querySelectorAll("[name=mode]").forEach((radio) => {
   radio.onchange = () => {
     $("explain").textContent =
       radio.value === "relative"
-        ? "Adjust for speed from two gaps onward."
+        ? "Use at least three characters. The score adjusts for speed. Bars show actual times."
         : "Compare each gap in milliseconds.";
   };
 });
